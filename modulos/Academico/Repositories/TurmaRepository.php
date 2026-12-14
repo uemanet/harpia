@@ -23,6 +23,28 @@ class TurmaRepository extends BaseRepository
         $this->periodoLetivoRepository = $periodoLetivoRepository;
     }
 
+    /**
+     * Salva as sobrescritas das configurações de avaliação do curso na turma.
+     * Configuração vazia remove a sobrescrita, voltando a valer a do curso.
+     */
+    public function salvarConfiguracoes(Turma $turma, array $data): void
+    {
+        foreach (Turma::CONFIGURACOES_AVALIACAO as $nome) {
+            $valor = $data[$nome] ?? null;
+
+            if ($nome == 'conceitos_aprovacao' && !empty($valor)) {
+                $valor = json_encode(array_values($valor), JSON_UNESCAPED_UNICODE);
+            }
+
+            if (is_null($valor) || $valor === '' || $valor === []) {
+                $turma->configuracoes()->where('cft_nome', '=', $nome)->delete();
+                continue;
+            }
+
+            $turma->configuracoes()->updateOrCreate(['cft_nome' => $nome], ['cft_valor' => (string)$valor]);
+        }
+    }
+
     public function findAllByOfertaCurso($ofertaCursoId)
     {
         $entries = $this->model

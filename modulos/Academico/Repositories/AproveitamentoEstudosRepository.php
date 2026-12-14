@@ -94,10 +94,8 @@ class AproveitamentoEstudosRepository extends BaseRepository
 
         $tipo_avaliacao = $oferta->ofd_tipo_avaliacao;
 
-        $configuracoes = $turma->ofertacurso->curso->configuracoes->where('cfc_nome', '=', 'conceitos_aprovacao')->first();
-        $configuracoes = json_decode($configuracoes->cfc_valor);
-        $mediaminima = $turma->ofertacurso->curso->configuracoes->where('cfc_nome', '=', 'media_min_aprovacao')->first();
-        $mediaminima = $mediaminima->cfc_valor;
+        $configuracoes = json_decode($turma->configuracoesAvaliacao()['conceitos_aprovacao']);
+        $mediaminima = $turma->configuracoesAvaliacao()['media_min_aprovacao'];
 
         $conf = [];
 
@@ -154,8 +152,7 @@ class AproveitamentoEstudosRepository extends BaseRepository
                 return array("type" => "error", "message" => "O cadastro contém erros no formulário");
             }
 
-            $mediaminima = $ofertaDisciplina->turma->ofertacurso->curso->configuracoes->where('cfc_nome', '=', 'media_min_aprovacao')->first();
-            $mediaminima = $mediaminima->cfc_valor;
+            $mediaminima = $ofertaDisciplina->turma->configuracoesAvaliacao()['media_min_aprovacao'];
             if ($dados['mof_mediafinal'] < $mediaminima || $dados['mof_mediafinal'] > 10 ){
                 return array("type" => "error", "message" => "O cadastro contém erros no formulário");
             }
@@ -170,8 +167,7 @@ class AproveitamentoEstudosRepository extends BaseRepository
                 return array("type" => "error", "message" => "O cadastro contém erros no formulário");
             }
 
-            $configuracoes = $ofertaDisciplina->turma->ofertacurso->curso->configuracoes->where('cfc_nome', '=', 'conceitos_aprovacao')->first();
-            $configuracoes = json_decode($configuracoes->cfc_valor);
+            $configuracoes = json_decode($ofertaDisciplina->turma->configuracoesAvaliacao()['conceitos_aprovacao']);
 
             if(!in_array($dados['mof_conceito'], $configuracoes)){
                 return array("type" => "error", "message" => "O cadastro contém erros no formulário");

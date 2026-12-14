@@ -20,6 +20,15 @@ class Turma extends BaseModel
         'trm_tipo_integracao'
     ];
 
+    // Configurações do curso que podem ser sobrescritas na turma
+    const CONFIGURACOES_AVALIACAO = [
+        'media_min_aprovacao',
+        'media_min_final',
+        'media_min_aprovacao_final',
+        'modo_recuperacao',
+        'conceitos_aprovacao'
+    ];
+
     protected $searchable = [
         'trm_nome' => 'like'
     ];
@@ -58,6 +67,24 @@ class Turma extends BaseModel
     public function ambientes()
     {
         return $this->belongsToMany('Modulos\Integracao\Models\AmbienteVirtual', 'int_ambientes_turmas', 'atr_trm_id', 'atr_amb_id');
+    }
+
+    public function configuracoes()
+    {
+        return $this->hasMany('Modulos\Academico\Models\ConfiguracaoTurma', 'cft_trm_id', 'trm_id');
+    }
+
+    /**
+     * Configurações de avaliação do curso, com as sobrescritas definidas na turma
+     *
+     * @return array
+     */
+    public function configuracoesAvaliacao()
+    {
+        $configuracoesCurso = $this->ofertacurso->curso->configuracoes->pluck('cfc_valor', 'cfc_nome')->toArray();
+        $configuracoesTurma = $this->configuracoes->pluck('cft_valor', 'cft_nome')->toArray();
+
+        return array_merge($configuracoesCurso, $configuracoesTurma);
     }
 
     public function getTrmIntegradaStringAttribute()

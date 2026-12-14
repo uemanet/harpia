@@ -31,11 +31,7 @@ class LancamentoNotas extends BaseController
             $matriculas = $ofertaDisciplina->matriculasOfertasDisciplinas;
 
 
-            $configsCurso = $ofertaDisciplina->turma->ofertaCurso->curso->configuracoes;
-
-            $configuracoesCurso = $configsCurso->mapWithKeys(function ($item) {
-                return [$item->cfc_nome => $item->cfc_valor];
-            });
+            $configuracoesCurso = $ofertaDisciplina->turma->configuracoesAvaliacao();
 
             $configuracoesCurso = json_encode($configuracoesCurso, JSON_UNESCAPED_SLASHES & JSON_UNESCAPED_LINE_TERMINATORS & JSON_UNESCAPED_UNICODE);
 

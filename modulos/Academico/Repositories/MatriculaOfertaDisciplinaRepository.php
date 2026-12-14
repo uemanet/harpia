@@ -743,11 +743,7 @@ class MatriculaOfertaDisciplinaRepository extends BaseRepository
     {
         $matricula = $this->model->find($id);
 
-        $configsCurso = $matricula->ofertaDisciplina->turma->ofertaCurso->curso->configuracoes;
-
-        $configuracoesCurso = $configsCurso->mapWithKeys(function ($item) {
-            return [$item->cfc_nome => $item->cfc_valor];
-        })->toArray();
+        $configuracoesCurso = $matricula->ofertaDisciplina->turma->configuracoesAvaliacao();
 
         $dados = $this->calculaNotas($data, $configuracoesCurso);
         return parent::update($dados, $id, $attribute);
