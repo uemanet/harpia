@@ -2,6 +2,7 @@
 
 namespace Modulos\Academico\Http\Controllers;
 
+use DB;
 use Illuminate\Http\Request;
 use Modulos\Academico\Events\UpdateTurmaEvent;
 use Modulos\Seguranca\Providers\ActionButton\Facades\ActionButton;
@@ -124,13 +125,23 @@ class TurmasController extends BaseController
 
         $periodosletivos = $this->periodoletivoRepository->getPeriodosValidos($oferta->ofc_ano, null);
 
-        return view('Academico::turmas.create', compact('curso', 'periodosletivos', 'oferta'));
+        $configuracoesCurso = $oferta->curso->configuracoes->pluck('cfc_valor', 'cfc_nome')->toArray();
+
+        return view('Academico::turmas.create', compact('curso', 'periodosletivos', 'oferta', 'configuracoesCurso'));
     }
 
     public function postCreate(TurmaRequest $request)
     {
         try {
-            $turma = $this->turmaRepository->create($request->all());
+            $turma = DB::transaction(function () use ($request) {
+                $turma = $this->turmaRepository->create($request->all());
+
+                if ($turma) {
+                    $this->turmaRepository->salvarConfiguracoes($turma, $request->all());
+                }
+
+                return $turma;
+            });
 
             if (!$turma) {
                 flash()->error('Erro ao tentar salvar.');
@@ -164,7 +175,19 @@ class TurmasController extends BaseController
 
         $periodosletivos = $this->periodoletivoRepository->getPeriodosValidos($oferta->ofc_ano, $turma->trm_per_id);
 
-        return view('Academico::turmas.edit', compact('turma', 'curso', 'oferta', 'periodosletivos'));
+        $configuracoesCurso = $oferta->curso->configuracoes->pluck('cfc_valor', 'cfc_nome')->toArray();
+
+        // Preenche o formulário com as sobrescritas já definidas na turma
+        foreach ($turma->configuracoes as $configuracao) {
+            $valor = $configuracao->cft_valor;
+            if ($configuracao->cft_nome == 'conceitos_aprovacao') {
+                $valor = json_decode($configuracao->cft_valor, true);
+            }
+
+            $turma->{$configuracao->cft_nome} = $valor;
+        }
+
+        return view('Academico::turmas.edit', compact('turma', 'curso', 'oferta', 'periodosletivos', 'configuracoesCurso'));
     }
 
     public function putEdit($id, TurmaRequest $request)
@@ -179,7 +202,14 @@ class TurmasController extends BaseController
 
             $requestData = $request->except('_token', '_method', 'trm_integrada');
 
-            if (!$this->turmaRepository->update($requestData, $turma->trm_id, 'trm_id')) {
+            $updated = DB::transaction(function () use ($requestData, $turma) {
+                $updated = $this->turmaRepository->update($requestData, $turma->trm_id, 'trm_id');
+                $this->turmaRepository->salvarConfiguracoes($turma, $requestData);
+
+                return $updated;
+            });
+
+            if (!$updated) {
                 flash()->error('Erro ao tentar salvar.');
                 return redirect()->back()->withInput($request->all());
             }

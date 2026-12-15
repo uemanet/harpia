@@ -209,7 +209,7 @@ class MapeamentoNotasController extends BaseController
         }
 
         // Busca as configurações de notas do curso
-        $configuracoesCurso = $ofertaDisciplina->turma->ofertaCurso->curso->configuracoes->pluck('cfc_valor', 'cfc_nome')->toArray();
+        $configuracoesCurso = $ofertaDisciplina->turma->configuracoesAvaliacao();
 
         $response = $this->mapeamentoNotasRepository->mapearNotasAluno($ofertaDisciplina, $matriculaOfertaDisciplina, $configuracoesCurso);
 

@@ -33,7 +33,7 @@ class TurmaRequest extends BaseRequest
                     'trm_qtd_vagas' => 'integer|required|min:1|max:9999',
                     'trm_integrada' => 'integer|required',
                     'trm_tipo_integracao' => 'required|in:v1,v2'
-                ];
+                ] + $this->regrasConfiguracoes();
 
             }
             case 'PATCH':
@@ -44,9 +44,26 @@ class TurmaRequest extends BaseRequest
                     'trm_per_id' => 'required',
                     'trm_nome' => 'required|min:3|max:45',
                     'trm_qtd_vagas' => 'integer|required|min:1|max:9999',
-                ];
+                ] + $this->regrasConfiguracoes();
             }
             default: return [];
         }
+    }
+
+    /**
+     * Configurações de avaliação da turma: todas opcionais, vazias usam a do curso
+     *
+     * @return array
+     */
+    private function regrasConfiguracoes()
+    {
+        return [
+            'media_min_aprovacao' => 'nullable|numeric|min:0|max:10',
+            'media_min_final' => 'nullable|numeric|min:0|max:10',
+            'media_min_aprovacao_final' => 'nullable|numeric|min:0|max:10',
+            'modo_recuperacao' => 'nullable|in:substituir_menor_nota,substituir_media_final',
+            'conceitos_aprovacao' => 'nullable|array',
+            'conceitos_aprovacao.*' => 'in:Insuficiente,Regular,Bom,Muito Bom,Excelente'
+        ];
     }
 }
